@@ -1,0 +1,38 @@
+{
+ "redirects": [
+  {
+   "source": "/",
+   "destination": "/v/0.2.0/",
+   "permanent": false
+  },
+  {
+   "source": "/teste",
+   "destination": "/v/0.2.0/?canal=teste",
+   "permanent": false
+  }
+ ],
+ "headers": [
+  {
+   "source": "/mundo/(.*)",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=31536000, immutable"
+    },
+    {
+     "key": "Access-Control-Allow-Origin",
+     "value": "*"
+    }
+   ]
+  },
+  {
+   "source": "/v/(.*)/sw.js",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-cache"
+    }
+   ]
+  }
+ ]
+}

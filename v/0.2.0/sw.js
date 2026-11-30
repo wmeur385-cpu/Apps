@@ -1,0 +1,6 @@
+const C="pv-app-0.2.0",W="patio-de-voo-mundo",A=["./","index.html","app.js","manifest.webmanifest","icone.svg","../../mundo/balsa-nova/g1.0-637c5b0d/municipio.json","../../mundo/balsa-nova/g1.0-637c5b0d/pontos.json","../../mundo/balsa-nova/g1.0-637c5b0d/horizonte.glb","../../mundo/balsa-nova/g1.0-637c5b0d/sede/mundo.glb","../../mundo/balsa-nova/g1.0-637c5b0d/sede/fisica.json"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("pv-app-")&&k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener("fetch",e=>{const u=e.request.url;if(e.request.method!=="GET")return;
+ if(u.includes("/mundo/")){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(x=>{if(x.ok){const y=x.clone();caches.open(W).then(c=>c.put(e.request,y))}return x})));return}
+ e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});

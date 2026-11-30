@@ -1,0 +1,34 @@
+[
+ {
+  "nome": "Ponte",
+  "descricao": "Ponte de 148 m: vão livre, água e tabuleiro para inspecionar",
+  "x": -1716.0,
+  "y": 14928.3,
+  "rumo": 250.0,
+  "z": 184.76
+ },
+ {
+  "nome": "Linha de transmissão",
+  "descricao": "Torres e cabos: treino de distância segura de fio",
+  "x": -2350.0,
+  "y": 254.9,
+  "rumo": 270.0,
+  "z": -35.24
+ },
+ {
+  "nome": "Beira da mata",
+  "descricao": "Campo de frente para a floresta: altura de copa e vento",
+  "x": -78.0,
+  "y": 10142.6,
+  "rumo": 207.5,
+  "z": 24.31
+ },
+ {
+  "nome": "Rodovia do Café Governador Ney Braga",
+  "descricao": "Beira de rodovia: voo sem passar sobre o tráfego",
+  "x": -2886.1,
+  "y": 13268.3,
+  "rumo": 270.0,
+  "z": 273.16
+ }
+]
