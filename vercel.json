@@ -2,12 +2,12 @@
  "redirects": [
   {
    "source": "/",
-   "destination": "/v/0.2.0/",
+   "destination": "/v/0.2.1/",
    "permanent": false
   },
   {
    "source": "/teste",
-   "destination": "/v/0.2.0/?canal=teste",
+   "destination": "/v/0.2.1/?canal=teste",
    "permanent": false
   }
  ],

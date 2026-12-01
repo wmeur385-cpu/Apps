@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1219">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg">
+<title>Pátio de Voo · simulador de drone</title>
+<style>
+:root{--fundo:#0b1219;--vidro:rgba(11,18,25,.66);--vidro2:rgba(20,32,44,.78);--borda:rgba(170,205,235,.16);--texto:#e9f1f8;--fraco:#93a6b8;
+--acento:#f5b23c;--acento2:#ffd27a;--ok:#4fd18b;--alerta:#ff5b4a;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fundo);color:var(--texto);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#tela{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.vidro{background:var(--vidro);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--borda);border-radius:var(--r)}
+/* ---------- carregando */
+#carregando{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;z-index:40;
+  background:radial-gradient(1200px 600px at 50% 20%,#1b3348,#0b1219 70%)}
+#carregando .marca{display:flex;align-items:center;gap:14px}
+#carregando h1{margin:0;font-size:34px;font-weight:800;letter-spacing:.3px}#carregando h1 b{color:var(--acento)}
+.trilho{width:min(72vw,380px);height:6px;border-radius:3px;background:#1d3042;overflow:hidden}
+#barra{height:100%;width:0;background:linear-gradient(90deg,var(--acento),var(--acento2));transition:width .25s}
+#carregando p{margin:0;color:var(--fraco)}#dica{max-width:440px;font-size:13px;opacity:.85}
+.helice{animation:gira 1.2s linear infinite;transform-origin:32px 32px}@keyframes gira{to{transform:rotate(360deg)}}
+/* ---------- tela inicial */
+#inicio{position:fixed;inset:0;z-index:20;display:none;background:linear-gradient(90deg,rgba(8,13,19,.92) 0,rgba(8,13,19,.78) 38%,rgba(8,13,19,0) 70%)}
+#inicio.ver{display:block;animation:surge .35s ease}@keyframes surge{from{opacity:0;transform:translateX(-12px)}to{opacity:1}}
+.painel{position:absolute;left:0;top:0;bottom:0;width:min(560px,100vw);padding:max(14px,env(safe-area-inset-top)) 18px 14px max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+.topo{display:flex;align-items:center;gap:12px}.topo h1{margin:0;font-size:24px;font-weight:800;line-height:1}.topo h1 b{color:var(--acento)}
+.chip{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--borda);color:var(--fraco);white-space:nowrap}
+.chip.teste{border-color:var(--acento);color:var(--acento)}
+.abas{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--borda)}
+.abas button{flex:1;border:0;background:none;padding:8px 6px;border-radius:9px;color:var(--fraco);font-weight:600;font-size:14px}
+.abas button.on{background:var(--vidro2);color:var(--texto);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.conteudo{flex:1;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.aba{display:none;flex-direction:column;gap:10px}.aba.on{display:flex;animation:surge .25s ease}
+.rotulo{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--fraco);margin:2px 0 -4px}
+.locais{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.local{text-align:left;padding:10px 12px;border-radius:12px;background:var(--vidro);border:1px solid var(--borda);transition:transform .15s,border-color .15s}
+.local:hover{transform:translateY(-1px)}.local b{display:block;font-size:14px}.local span{display:block;font-size:12px;color:var(--fraco);margin-top:2px}
+.local.on{border-color:var(--acento);background:linear-gradient(160deg,rgba(245,178,60,.18),rgba(11,18,25,.7))}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{flex:1;min-width:80px;padding:9px 10px;border-radius:10px;border:1px solid var(--borda);background:var(--vidro);font-size:14px}
+.seg button.on{background:var(--acento);border-color:var(--acento);color:#1c1404;font-weight:800}
+.grande{padding:14px;border:0;border-radius:14px;background:linear-gradient(180deg,var(--acento2),var(--acento));color:#1c1404;font-size:18px;font-weight:900;letter-spacing:.3px;box-shadow:0 6px 24px rgba(245,178,60,.25)}
+.grande:active{transform:scale(.99)}.secundario{padding:11px;border-radius:12px;border:1px solid var(--borda);background:var(--vidro2);font-weight:700}
+.texto{font-size:13px;color:#c9d6e2}.texto p{margin:0 0 8px}.texto b{color:var(--texto)}
+.manches{display:flex;gap:14px;justify-content:center;padding:6px 0}.manches svg{width:150px;height:auto}
+#guardar small,#levarPC small{display:block;font-weight:400;color:var(--fraco);font-size:12px}
+/* ---------- telemetria (OSD) */
+#osd{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}#osd.ver{display:block}
+#osd button,#osd .manche,#osd input{pointer-events:auto}
+#bussola{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(46vw,380px);height:34px}
+.estado{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:6px}
+.estado .vidro{padding:5px 9px;font-size:12px;font-weight:700;border-radius:9px}
+.estado .modo{color:var(--acento)}.estado .ok{color:var(--ok)}
+.bateria{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:5px 10px;font-weight:800;border-radius:9px;font-variant-numeric:tabular-nums}
+.bateria.alerta{border-color:var(--alerta);color:#ffc9c2}
+#botoes{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 38px);display:flex;flex-direction:column;gap:7px}
+#botoes button{width:50px;height:42px;border-radius:12px;font-weight:800;font-size:13px}
+#btVista{color:var(--acento)}
+.lado{position:absolute;top:26%;display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.lado .vidro{padding:4px 10px;border-radius:10px;min-width:84px}.lado small{display:block;font-size:10px;color:var(--fraco);letter-spacing:.8px}
+.lado b{font-size:20px}.lado i{font-style:normal;font-size:12px;color:var(--fraco)}.lado .sub{display:block;font-size:11px;margin-top:1px}.lado .solo{color:#9fd8ff}.lado .solo.perto{color:var(--alerta);font-weight:800}
+#esq{left:max(12px,env(safe-area-inset-left))}#dir{right:calc(max(12px,env(safe-area-inset-right)) + 60px);text-align:right}
+#mira{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px}
+#horizonte{position:absolute;left:50%;top:50%;width:46vw;height:0;border-top:1.5px solid rgba(255,255,255,.55);transform-origin:center}
+#aviso{position:absolute;top:22%;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:10px;font-weight:800;opacity:0;transition:opacity .2s}
+#aviso.ver{opacity:1}#aviso.perigo{background:rgba(160,20,10,.75);border:1px solid var(--alerta)}#aviso.info{background:var(--vidro2);border:1px solid var(--acento)}
+#mapa{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:118px;height:118px;border-radius:50%;
+  border:1px solid var(--borda);background:rgba(8,13,19,.55)}
+.gimbal{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.gimbal small{width:100%}.gimbal b{font-size:15px!important;min-width:38px;text-align:center}
+.gimbal button{width:26px;height:24px;border-radius:7px;border:1px solid var(--borda);background:rgba(255,255,255,.06);font-size:11px;padding:0}
+.manche{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:min(28vw,42vh,170px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(11,18,25,.12),rgba(11,18,25,.42));border:2px solid var(--borda);touch-action:none}
+#mancheE{left:max(20px,env(safe-area-inset-left))}#mancheD{right:max(20px,env(safe-area-inset-right))}
+.manche::after{content:"";position:absolute;inset:44%;border-radius:50%;background:rgba(255,255,255,.12)}
+.pino{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f4f8fb,#8095a8 70%);box-shadow:0 4px 12px #000a;z-index:1}
+/* ---------- pausa e fim de voo */
+.janela{position:fixed;inset:0;z-index:25;display:none;place-content:center;background:rgba(5,9,13,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:12px}
+.janela.ver{display:grid;animation:surge .25s ease}
+.cartao{width:min(420px,92vw);max-height:92vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:9px}
+.cartao h2{margin:0 0 4px;font-size:22px}.cartao p{margin:0;color:var(--fraco)}
+#fim .cartao{border-color:rgba(255,91,74,.5);background:linear-gradient(160deg,rgba(90,16,10,.8),rgba(11,18,25,.85))}
+#fim.pouso .cartao{border-color:rgba(79,209,139,.5);background:linear-gradient(160deg,rgba(14,70,40,.8),rgba(11,18,25,.85))}
+.numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.numeros div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px;text-align:center}.numeros b{display:block;font-size:17px}.numeros small{font-size:10px;color:var(--fraco)}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:10px;border:1px solid var(--acento);background:var(--vidro2);opacity:0;transition:opacity .3s;z-index:30;font-weight:600}
+#toast.ver{opacity:1}
+@media (max-height:430px){.painel{gap:7px}.topo h1{font-size:20px}.locais{grid-template-columns:repeat(2,1fr)}.local span{display:none}
+  .seg button{padding:7px 8px;min-width:64px}.grande{padding:11px;font-size:17px}#mapa{width:92px;height:92px}.lado{top:28%}.lado b{font-size:17px}
+  .lado{top:22%}}
+@media (orientation:portrait){#girar{display:grid}}
+#girar{position:fixed;inset:0;z-index:50;display:none;place-content:center;text-align:center;gap:12px;background:var(--fundo);padding:24px}
+#girar svg{margin:auto;animation:vira 2s ease-in-out infinite}@keyframes vira{50%{transform:rotate(-90deg)}}
+</style>
+</head>
+<body>
+<canvas id="tela"></canvas>
+
+<div id="carregando">
+  <div class="marca"><svg width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#132230"/>
+    <g stroke="#f5b23c" stroke-width="3.5" fill="none"><circle cx="17" cy="17" r="9"/><circle cx="47" cy="17" r="9"/><circle cx="17" cy="47" r="9"/><circle cx="47" cy="47" r="9"/><path d="M23 23l18 18M41 23L23 41"/></g>
+    <rect x="26" y="26" width="12" height="12" rx="3" fill="#e9f1f8"/><g class="helice"><path d="M32 18v-6M32 52v-6" stroke="#e9f1f8" stroke-width="2"/></g></svg>
+    <h1>Pátio de <b>Voo</b></h1></div>
+  <div class="trilho"><div id="barra"></div></div>
+  <p id="etapa">Preparando…</p>
+  <p id="dica"></p>
+</div>
+
+<div id="inicio">
+  <div class="painel">
+    <div class="topo"><h1>Pátio de <b>Voo</b></h1><span class="chip" id="chipLugar"></span><span class="chip" id="chipVersao"></span></div>
+    <nav class="abas"><button data-aba="voar" class="on">Voar</button><button data-aba="controles">Controles</button><button data-aba="imagem">Imagem</button><button data-aba="sobre">Sobre</button></nav>
+    <div class="conteudo">
+      <section class="aba on" id="aba-voar">
+        <div class="rotulo">Onde decolar</div><div class="locais" id="locais"></div>
+        <div class="rotulo">Hora do dia</div><div class="seg" data-aj="hora"><button data-v="manha">Manhã</button><button data-v="meio">Meio-dia</button><button data-v="tarde">Fim de tarde</button></div>
+        <div class="rotulo">Vento</div><div class="seg" data-aj="vento"><button data-v="0">Calmo</button><button data-v="1">Moderado</button><button data-v="2">Forte</button></div>
+        <div class="rotulo">Modo de voo</div><div class="seg" data-aj="modo"><button data-v="cine">Cine (lento)</button><button data-v="normal">Normal</button><button data-v="esporte">Esporte</button><button data-v="atti">Atti (sem GPS)</button></div>
+      </section>
+      <section class="aba" id="aba-controles">
+        <div class="rotulo">Manches</div><div class="seg" data-aj="manche"><button data-v="2">Modo 2 (padrão DJI)</button><button data-v="1">Modo 1</button></div>
+        <div class="manches" id="desenhoManches"></div>
+        <div class="rotulo">Câmera ao decolar</div><div class="seg" data-aj="vista"><button data-v="1">1ª pessoa (câmera do drone)</button><button data-v="3">3ª pessoa (atrás)</button></div>
+        <div class="rotulo">Ajuda de treino: altura acima do chão (o drone real não mostra)</div><div class="seg" data-aj="ajudaSolo"><button data-v="1">Mostrar</button><button data-v="0">Esconder (como no real)</button></div>
+        <div class="rotulo">Resposta dos manches</div><div class="seg" data-aj="expo"><button data-v="0.6">Suave</button><button data-v="0.3">Normal</button><button data-v="0">Direta</button></div>
+        <div class="rotulo">Celular como controle (simulador no PC, celular na mão)</div>
+        <div class="texto"><p>Instale no celular o app <b>Pátio de Voo · Controle</b> (Android 9 ou mais novo):
+          <a href="../../baixar/PatioDeVoo_Controle.apk" style="color:var(--acento)">baixar o APK</a>. No app, toque em <b>PAREAR</b>;
+          no PC, <b>Configurações → Bluetooth → Adicionar dispositivo</b> e escolha o celular. Abra o simulador e mexa um manche.
+          O PC vê o celular como um controle de videogame: não instala nada no computador.</p></div>
+        <div class="texto"><p><b>Teclado:</b> W/S sobe e desce · A/D gira · setas movem · C troca a câmera · H volta para casa · Esc pausa.</p>
+          <p><b>Controle de videogame:</b> funciona sozinho ao ligar (mesmo esquema do Modo escolhido).</p></div>
+      </section>
+      <section class="aba" id="aba-imagem">
+        <div class="rotulo">Qualidade</div><div class="seg" data-aj="qualidade"><button data-v="alta">Alta (sombras)</button><button data-v="leve">Leve (celular simples)</button></div>
+        <div class="rotulo">Alcance da vista</div><div class="seg" data-aj="alcance"><button data-v="1000">1 km</button><button data-v="1500">1,5 km</button><button data-v="2200">2,2 km</button></div>
+        <button class="secundario" id="guardar">Guardar Balsa Nova para voar sem internet<small id="guardarInfo">Baixa os 494 pedaços (68 MB) uma vez só.</small></button>
+        <div class="rotulo">Computador do curso (sem Vercel, sem instalar nada)</div>
+        <button class="secundario" id="levarPC">Levar para o PC do curso<small id="levarInfo">Baixa o pacote (51 MB) e abre o "compartilhar": escolha <b>Drive</b>.
+          No PC: abra o Drive, baixe, descompacte e dê dois cliques em <b>index.html</b>.</small></button>
+      </section>
+      <section class="aba" id="aba-sobre"><div class="texto" id="sobre"></div></section>
+    </div>
+    <button class="secundario" id="instalar" hidden>Instalar como app (tela cheia, sem barra do navegador)</button>
+    <button class="grande" id="decolar">Decolar</button>
+  </div>
+</div>
+
+<div id="osd">
+  <canvas id="bussola" width="760" height="68"></canvas>
+  <div class="estado"><span class="vidro modo" id="oModo">N</span><span class="vidro ok" id="oGps">GPS 18</span></div>
+  <div class="vidro bateria" id="oBat">100%</div>
+  <div id="botoes"><button class="vidro" id="btPausa" aria-label="Pausa">II</button><button class="vidro" id="btRth" aria-label="Voltar para casa">RTH</button>
+    <button class="vidro" id="btVista" aria-label="Trocar câmera">1ª</button><button class="vidro" id="btFoto" aria-label="Foto">FOTO</button></div>
+  <div class="lado" id="esq"><div class="vidro"><small>H · DA DECOLAGEM</small><b id="oAlt">0.0</b> <i>m</i><i class="sub">V.S. <span id="oVs">0.0</span> m/s</i>
+      <i class="sub solo" id="linhaSolo">chão <span id="oSolo">0.0</span> m · ajuda</i></div>
+    <div class="vidro gimbal" id="gimbal"><small>GIMBAL</small><button id="gSobe" aria-label="Gimbal para cima">▲</button><b id="oGimbal">-15°</b><button id="gDesce" aria-label="Gimbal para baixo">▼</button></div></div>
+  <div class="lado" id="dir"><div class="vidro"><small>DIST. CASA</small><b id="oDist">0</b> <i>m</i></div><div class="vidro"><small>VELOC.</small><b id="oHs">0</b> <i>km/h</i></div></div>
+  <div id="horizonte"></div>
+  <svg id="mira" viewBox="0 0 200 200"><g stroke="#fff" stroke-width="1.6" opacity=".8" fill="none"><path d="M80 100h-26M120 100h26M100 80v-10M100 120v10"/><circle cx="100" cy="100" r="3"/></g></svg>
+  <div id="aviso"></div>
+  <canvas id="mapa" width="236" height="236"></canvas>
+  <div class="manche" id="mancheE"><div class="pino"></div></div>
+  <div class="manche" id="mancheD"><div class="pino"></div></div>
+</div>
+
+<div class="janela" id="pausa"><div class="cartao vidro"><h2>Pausa</h2>
+  <button class="grande" id="pContinuar">Continuar</button><button class="secundario" id="pCasa">Voltar para casa (RTH)</button>
+  <button class="secundario" id="pRecomecar">Recomeçar deste local</button><button class="secundario" id="pInicio">Trocar local e ajustes</button></div></div>
+<div class="janela" id="fim"><div class="cartao vidro"><h2 id="fTitulo">Colisão</h2><p id="fTexto"></p>
+  <div class="numeros"><div><b id="fTempo">0:00</b><small>tempo</small></div><div><b id="fPercurso">0</b><small>m voados</small></div>
+    <div><b id="fAlt">0</b><small>m altura máx.</small></div><div><b id="fVel">0</b><small>km/h máx.</small></div></div>
+  <button class="grande" id="fDenovo">Voar de novo</button><button class="secundario" id="fInicio">Trocar local</button></div></div>
+<div id="toast"></div>
+<div id="girar"><svg width="70" height="70" viewBox="0 0 70 70"><rect x="20" y="6" width="30" height="58" rx="6" fill="none" stroke="#f5b23c" stroke-width="3"/></svg>
+  <b>Gire o celular</b><span style="color:#93a6b8">O simulador usa a tela deitada, como o controle do drone.</span></div>
+<script>window.PV_CONFIG={"mundo":"../../mundo/balsa-nova/g1.0-637c5b0d/","pacote":"../../baixar/PatioDeVoo_0.2.1_offline.zip"};</script>
+<script src="app.js"></script>
+</body>
+</html>
